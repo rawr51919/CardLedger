@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Insights
@@ -83,9 +84,11 @@ import com.example.data.model.UiState
 import com.example.data.security.BiometricHelper
 import com.example.data.security.BiometricStatus
 import com.example.data.security.PreferencesStore
+import com.example.data.security.configureAppCheck
 import com.example.data.security.findFragmentActivity
 import com.example.ui.screens.AccountDetailScreen
 import com.example.ui.screens.AccountsScreen
+import com.example.ui.screens.AiAdvisorScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.BiometricLockScreen
 import com.example.ui.screens.CardDetailScreen
@@ -97,6 +100,7 @@ import com.example.ui.sheets.AccountEditorSheet
 import com.example.ui.sheets.CardEditorSheet
 import com.example.ui.sheets.LogInterestSheet
 import com.example.ui.theme.CardLedgerTheme
+import com.example.ui.viewmodel.AiAdvisorViewModel
 import com.example.ui.viewmodel.LedgerDashboardData
 import com.example.ui.viewmodel.LedgerViewModel
 import com.google.firebase.Firebase
@@ -130,11 +134,13 @@ private sealed interface SecondaryDestination {
   data class CardDetail(val cardId: String) : SecondaryDestination
   data class AccountDetail(val accountId: String) : SecondaryDestination
   data object Settings : SecondaryDestination
+  data object AiAdvisor : SecondaryDestination
 }
 
 class MainActivity : FragmentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    configureAppCheck(this, intent)
     enableEdgeToEdge()
     setContent {
       CardLedgerTheme {
@@ -177,9 +183,16 @@ private fun CardLedgerAppRoot() {
           }
         }
       )
+      val aiAdvisorViewModel: AiAdvisorViewModel = viewModel(
+        key = "ai_${user.uid}",
+        factory = viewModelFactory {
+          initializer { AiAdvisorViewModel() }
+        }
+      )
       AuthenticatedVaultShell(
         userEmail = user.email,
         viewModel = viewModel,
+        aiAdvisorViewModel = aiAdvisorViewModel,
       )
     }
   }
@@ -190,6 +203,7 @@ private fun CardLedgerAppRoot() {
 private fun AuthenticatedVaultShell(
   userEmail: String?,
   viewModel: LedgerViewModel,
+  aiAdvisorViewModel: AiAdvisorViewModel,
 ) {
   val context = LocalContext.current
   val lifecycleOwner = LocalLifecycleOwner.current
@@ -291,6 +305,15 @@ private fun AuthenticatedVaultShell(
 
   // Handle secondary screens first
   when (val dest = secondaryDestination) {
+    is SecondaryDestination.AiAdvisor -> {
+      AiAdvisorScreen(
+        data = loadedData,
+        currency = preferences.currencyCode,
+        viewModel = aiAdvisorViewModel,
+        onBack = { secondaryDestination = SecondaryDestination.None },
+      )
+    }
+
     is SecondaryDestination.Settings -> {
       SettingsScreen(
         userEmail = userEmail,
@@ -389,6 +412,15 @@ private fun AuthenticatedVaultShell(
                   )
                 },
                 actions = {
+                  IconButton(
+                    onClick = { secondaryDestination = SecondaryDestination.AiAdvisor },
+                    modifier = Modifier.testTag("open_ai_advisor_button"),
+                  ) {
+                    Icon(
+                      imageVector = Icons.Rounded.AutoAwesome,
+                      contentDescription = "AI Interest Advisor",
+                    )
+                  }
                   IconButton(
                     onClick = { viewModel.toggleBalancesMasked() },
                     modifier = Modifier.testTag("toggle_privacy_eye"),
@@ -514,6 +546,7 @@ private fun AuthenticatedVaultShell(
                         onOpenCard = { card -> secondaryDestination = SecondaryDestination.CardDetail(card.id) },
                         onOpenAccount = { acc -> secondaryDestination = SecondaryDestination.AccountDetail(acc.id) },
                         onOpenInterestTab = { currentTab = LedgerTab.INTEREST },
+                        onOpenAiAdvisor = { secondaryDestination = SecondaryDestination.AiAdvisor },
                       )
 
                       LedgerTab.CARDS -> CardsScreen(

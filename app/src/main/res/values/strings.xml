@@ -48,4 +48,6 @@
     <string name="delete">Delete</string>
     <string name="edit">Edit</string>
     <string name="settings_title">Security &amp; Preferences</string>
+    <string name="ai_advisor_title">Interest Advisor</string>
+    <string name="ai_advisor_subtitle">Get tailored APY/APR insights &amp; ask payoff questions</string>
 </resources>
