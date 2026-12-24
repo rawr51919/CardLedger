@@ -1,0 +1,205 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOptionalLastFour(val) {
+      return val is string && (val.size() == 0 || val.matches('^[0-9]{4}$'));
+    }
+
+    function isValidColorTheme(val) {
+      return val in ['EMERALD', 'GOLD', 'OBSIDIAN', 'OCEAN', 'BURGUNDY', 'SLATE'];
+    }
+
+    function isValidDirection(val) {
+      return val in ['EARNING', 'PAYING', 'NONE'];
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validators ---
+    function isValidBankAccount(data, userId) {
+      return data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.institution is string && data.institution.size() >= 1 && data.institution.size() <= 80 &&
+        data.accountType in ['CHECKING', 'SAVINGS', 'HIGH_YIELD_SAVINGS', 'MONEY_MARKET', 'CD'] &&
+        data.balance is number && data.balance >= 0 && data.balance <= 100000000 &&
+        data.apyRate is number && data.apyRate >= 0 && data.apyRate <= 100 &&
+        isValidDirection(data.interestDirection) &&
+        data.compoundingFrequency in ['DAILY', 'MONTHLY', 'QUARTERLY', 'ANNUALLY'] &&
+        isValidColorTheme(data.colorTheme) &&
+        isOptionalLastFour(data.lastFour) &&
+        data.notes is string && data.notes.size() <= 300 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPaymentCard(data, userId) {
+      return data.userId == userId &&
+        data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 80 &&
+        data.issuer is string && data.issuer.size() >= 1 && data.issuer.size() <= 80 &&
+        data.cardType in ['CREDIT', 'DEBIT'] &&
+        data.network in ['VISA', 'MASTERCARD', 'AMEX', 'DISCOVER', 'OTHER'] &&
+        isOptionalLastFour(data.lastFour) &&
+        data.linkedAccountId is string && (data.linkedAccountId.size() == 0 || isValidId(data.linkedAccountId)) &&
+        data.balance is number && data.balance >= 0 && data.balance <= 100000000 &&
+        data.creditLimit is number && data.creditLimit >= 0 && data.creditLimit <= 10000000 &&
+        data.aprRate is number && data.aprRate >= 0 && data.aprRate <= 100 &&
+        isValidDirection(data.interestDirection) &&
+        data.statementCloseDay is int && data.statementCloseDay >= 1 && data.statementCloseDay <= 31 &&
+        data.dueDay is int && data.dueDay >= 1 && data.dueDay <= 31 &&
+        data.autopayEnabled is bool &&
+        isValidColorTheme(data.colorTheme) &&
+        data.notes is string && data.notes.size() <= 300 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidInterestEvent(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.amount is number && data.amount > 0 && data.amount <= 10000000 &&
+        data.direction in ['EARNING', 'PAYING'] &&
+        data.targetType in ['ACCOUNT', 'CARD'] &&
+        isValidId(data.targetId) &&
+        data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 80 &&
+        data.rateApplied is number && data.rateApplied >= 0 && data.rateApplied <= 100 &&
+        data.eventDateMillis is int && data.eventDateMillis > 0 &&
+        data.notes is string && data.notes.size() <= 250 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- User-Scoped Subcollections ---
+    match /users/{userId} {
+      // No profile documents written at root /users/{userId}; isolate subcollections directly.
+      match /accounts/{accountId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(accountId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(accountId) &&
+          incoming().keys().hasAll([
+            'userId', 'name', 'institution', 'accountType', 'balance', 'apyRate',
+            'interestDirection', 'compoundingFrequency', 'colorTheme',
+            'lastFour', 'notes', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'name', 'institution', 'accountType', 'balance', 'apyRate',
+            'interestDirection', 'compoundingFrequency', 'colorTheme',
+            'lastFour', 'notes', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidBankAccount(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(accountId) &&
+          isValidBankAccount(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'institution', 'accountType', 'balance', 'apyRate',
+            'interestDirection', 'compoundingFrequency', 'colorTheme',
+            'lastFour', 'notes', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(accountId);
+      }
+
+      match /cards/{cardId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(cardId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(cardId) &&
+          incoming().keys().hasAll([
+            'userId', 'nickname', 'issuer', 'cardType', 'network', 'lastFour',
+            'linkedAccountId', 'balance', 'creditLimit', 'aprRate',
+            'interestDirection', 'statementCloseDay', 'dueDay',
+            'autopayEnabled', 'colorTheme', 'notes', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'nickname', 'issuer', 'cardType', 'network', 'lastFour',
+            'linkedAccountId', 'balance', 'creditLimit', 'aprRate',
+            'interestDirection', 'statementCloseDay', 'dueDay',
+            'autopayEnabled', 'colorTheme', 'notes', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidPaymentCard(incoming(), userId) &&
+          (incoming().linkedAccountId == '' ||
+            exists(/databases/$(database)/documents/users/$(userId)/accounts/$(incoming().linkedAccountId)));
+
+        allow update: if isOwner(userId) &&
+          isValidId(cardId) &&
+          isValidPaymentCard(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'nickname', 'issuer', 'cardType', 'network', 'lastFour',
+            'linkedAccountId', 'balance', 'creditLimit', 'aprRate',
+            'interestDirection', 'statementCloseDay', 'dueDay',
+            'autopayEnabled', 'colorTheme', 'notes', 'updatedAt'
+          ]) &&
+          (incoming().linkedAccountId == existing().linkedAccountId ||
+            incoming().linkedAccountId == '' ||
+            exists(/databases/$(database)/documents/users/$(userId)/accounts/$(incoming().linkedAccountId)));
+
+        allow delete: if isOwner(userId) && isValidId(cardId);
+      }
+
+      match /interest_events/{eventId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(eventId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(eventId) &&
+          incoming().keys().hasAll([
+            'userId', 'title', 'amount', 'direction', 'targetType', 'targetId',
+            'targetName', 'rateApplied', 'eventDateMillis', 'notes', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'amount', 'direction', 'targetType', 'targetId',
+            'targetName', 'rateApplied', 'eventDateMillis', 'notes', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidInterestEvent(incoming(), userId) &&
+          ((incoming().targetType == 'ACCOUNT' &&
+              exists(/databases/$(database)/documents/users/$(userId)/accounts/$(incoming().targetId))) ||
+           (incoming().targetType == 'CARD' &&
+              exists(/databases/$(database)/documents/users/$(userId)/cards/$(incoming().targetId))));
+
+        allow update: if isOwner(userId) &&
+          isValidId(eventId) &&
+          isValidInterestEvent(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'amount', 'direction', 'targetType', 'targetId',
+            'targetName', 'rateApplied', 'eventDateMillis', 'notes', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(eventId);
+      }
+    }
+  }
+}

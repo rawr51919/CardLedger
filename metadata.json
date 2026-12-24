@@ -1,0 +1,6 @@
+{
+  "name": "CardLedger",
+  "description": "Personal tracker for debit and credit cards, linked bank accounts, balances, and earning vs. paying interest with biometric lock.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

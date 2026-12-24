@@ -1,0 +1,51 @@
+<resources>
+    <string name="app_name">CardLedger</string>
+    <string name="app_tagline">Your cards, linked accounts, and interest flow — clearly separated and locked with biometrics.</string>
+    <string name="privacy_note">Manual tracking only. Never enter full card numbers, CVVs, PINs, or bank passwords.</string>
+
+    <!-- Navigation -->
+    <string name="nav_overview">Overview</string>
+    <string name="nav_cards">Cards</string>
+    <string name="nav_accounts">Accounts</string>
+    <string name="nav_interest">Interest</string>
+
+    <!-- Auth & Biometric Lock -->
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_in_subtitle">Sync your private card and interest ledger across devices with Google Sign-In.</string>
+    <string name="vault_locked_title">Vault Locked</string>
+    <string name="vault_locked_subtitle">Verify with fingerprint, face, or device credential to view your balances and rates.</string>
+    <string name="unlock_biometrics">Unlock Vault</string>
+    <string name="lock_now">Lock Vault</string>
+    <string name="continue_without_lock">Continue without device lock</string>
+    <string name="biometric_unavailable_hint">No fingerprint or screen lock is enrolled on this device. Enroll one in Android Settings to enable biometric gating.</string>
+    <string name="sign_out">Sign out</string>
+
+    <!-- Overview & Metrics -->
+    <string name="net_monthly_interest">Net Monthly Interest</string>
+    <string name="earning_to_you">Earning (To You)</string>
+    <string name="paying_from_you">Paying (From You)</string>
+    <string name="total_cash">Bank Balances</string>
+    <string name="total_card_debt">Credit Balances</string>
+    <string name="net_position">Net Position</string>
+    <string name="credit_utilization">Credit Utilization</string>
+    <string name="recent_interest_log">Recent Interest Activity</string>
+    <string name="see_all">See all</string>
+
+    <!-- Empty States -->
+    <string name="empty_cards_title">No cards tracked yet</string>
+    <string name="empty_cards_body">Add your debit and credit cards, link them to their bank accounts, and track whether interest flows to you or from you.</string>
+    <string name="empty_accounts_title">No bank accounts yet</string>
+    <string name="empty_accounts_body">Track checking, savings, HYSA, or CD accounts with their APY compounding rates and linked cards.</string>
+    <string name="empty_events_title">No interest logged yet</string>
+    <string name="empty_events_body">Record monthly savings interest earned or credit card finance charges paid to track real-world totals.</string>
+
+    <!-- Actions -->
+    <string name="add_card">Add Card</string>
+    <string name="add_account">Add Bank Account</string>
+    <string name="log_interest">Log Interest</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="edit">Edit</string>
+    <string name="settings_title">Security &amp; Preferences</string>
+</resources>

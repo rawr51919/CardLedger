@@ -1,0 +1,276 @@
+{
+  "entities": {
+    "BankAccount": {
+      "title": "Bank Account",
+      "description": "A manually tracked checking, savings, HYSA, money market, or CD account that earns interest for the user and links to debit or credit cards.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display nickname for the bank account."
+        },
+        "institution": {
+          "type": "string",
+          "description": "Bank or credit union name."
+        },
+        "accountType": {
+          "type": "string",
+          "enum": ["CHECKING", "SAVINGS", "HIGH_YIELD_SAVINGS", "MONEY_MARKET", "CD"],
+          "description": "Category of the bank account."
+        },
+        "balance": {
+          "type": "number",
+          "description": "Current account balance in the user's selected currency."
+        },
+        "apyRate": {
+          "type": "number",
+          "description": "Annual percentage yield (APY) percentage earned by the user."
+        },
+        "interestDirection": {
+          "type": "string",
+          "enum": ["EARNING", "PAYING", "NONE"],
+          "description": "Whether interest flows to the user, from the user, or is inactive."
+        },
+        "compoundingFrequency": {
+          "type": "string",
+          "enum": ["DAILY", "MONTHLY", "QUARTERLY", "ANNUALLY"],
+          "description": "How often account interest compounds."
+        },
+        "colorTheme": {
+          "type": "string",
+          "enum": ["EMERALD", "GOLD", "OBSIDIAN", "OCEAN", "BURGUNDY", "SLATE"],
+          "description": "Visual accent theme for the account card."
+        },
+        "lastFour": {
+          "type": "string",
+          "description": "Optional last 4 digits only for personal recognition."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional user notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "institution",
+        "accountType",
+        "balance",
+        "apyRate",
+        "interestDirection",
+        "compoundingFrequency",
+        "colorTheme",
+        "lastFour",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentCard": {
+      "title": "Payment Card",
+      "description": "A manually tracked credit or debit card linked to a bank account with balance, limit, and APR/interest direction metadata. Never stores full card numbers, CVVs, or PINs.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "nickname": {
+          "type": "string",
+          "description": "Friendly card label."
+        },
+        "issuer": {
+          "type": "string",
+          "description": "Card issuer or bank name."
+        },
+        "cardType": {
+          "type": "string",
+          "enum": ["CREDIT", "DEBIT"],
+          "description": "Whether the card is credit or debit."
+        },
+        "network": {
+          "type": "string",
+          "enum": ["VISA", "MASTERCARD", "AMEX", "DISCOVER", "OTHER"],
+          "description": "Payment card network label."
+        },
+        "lastFour": {
+          "type": "string",
+          "description": "Optional last 4 digits only."
+        },
+        "linkedAccountId": {
+          "type": "string",
+          "description": "Optional linked BankAccount document ID, or empty string if unlinked."
+        },
+        "balance": {
+          "type": "number",
+          "description": "Current card balance owed (for credit) or tracked amount (for debit)."
+        },
+        "creditLimit": {
+          "type": "number",
+          "description": "Credit limit for utilization tracking."
+        },
+        "aprRate": {
+          "type": "number",
+          "description": "Annual percentage rate (APR) percentage charged to the user."
+        },
+        "interestDirection": {
+          "type": "string",
+          "enum": ["PAYING", "EARNING", "NONE"],
+          "description": "Whether interest flows from the user, to the user, or is none."
+        },
+        "statementCloseDay": {
+          "type": "integer",
+          "description": "Day of month the statement closes (1-31)."
+        },
+        "dueDay": {
+          "type": "integer",
+          "description": "Day of month payment is due (1-31)."
+        },
+        "autopayEnabled": {
+          "type": "boolean",
+          "description": "Whether autopay is enabled for this card."
+        },
+        "colorTheme": {
+          "type": "string",
+          "enum": ["EMERALD", "GOLD", "OBSIDIAN", "OCEAN", "BURGUNDY", "SLATE"],
+          "description": "Visual card finish."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "nickname",
+        "issuer",
+        "cardType",
+        "network",
+        "lastFour",
+        "linkedAccountId",
+        "balance",
+        "creditLimit",
+        "aprRate",
+        "interestDirection",
+        "statementCloseDay",
+        "dueDay",
+        "autopayEnabled",
+        "colorTheme",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InterestEvent": {
+      "title": "Interest Event",
+      "description": "A logged interest credit earned by the user or finance charge paid by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short label describing the interest event."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive monetary amount of the interest earned or paid."
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["EARNING", "PAYING"],
+          "description": "EARNING means interest going to the user; PAYING means interest going from the user."
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["ACCOUNT", "CARD"],
+          "description": "Whether this event applies to a bank account or a payment card."
+        },
+        "targetId": {
+          "type": "string",
+          "description": "Document ID of the associated BankAccount or PaymentCard."
+        },
+        "targetName": {
+          "type": "string",
+          "description": "Denormalized display label for the account or card."
+        },
+        "rateApplied": {
+          "type": "number",
+          "description": "Annual rate percentage snapshot at the time of logging."
+        },
+        "eventDateMillis": {
+          "type": "integer",
+          "description": "Epoch millisecond timestamp chosen by the user for the interest event."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "amount",
+        "direction",
+        "targetType",
+        "targetId",
+        "targetName",
+        "rateApplied",
+        "eventDateMillis",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/BankAccount" },
+      "description": "User-isolated bank accounts linked to payment cards."
+    },
+    "/users/{userId}/cards/{cardId}": {
+      "schema": { "$ref": "#/entities/PaymentCard" },
+      "description": "User-isolated debit and credit cards with balance, limit, APR, and link metadata."
+    },
+    "/users/{userId}/interest_events/{eventId}": {
+      "schema": { "$ref": "#/entities/InterestEvent" },
+      "description": "User-isolated log of interest earned (to user) and interest charged (from user)."
+    }
+  }
+}
